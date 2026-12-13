@@ -94,6 +94,7 @@ pub(crate) fn no_prot_exec_rules() -> Result<Vec<SeccompRule>, SandboxError> {
 }
 
 #[cfg(target_os = "linux")]
+#[allow(clippy::unnecessary_cast)]
 pub(crate) fn ioctl_rules() -> Result<Vec<SeccompRule>, SandboxError> {
     Ok(vec![
         eq_dword_rule(1, libc::FIONBIO as u64)?,
