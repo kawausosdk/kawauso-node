@@ -58,7 +58,7 @@ unsafe fn fill_rdseed_32(out: &mut [u8; 32]) -> bool {
     true
 }
 
-/// Attempt to collect 32 bytes from x86_64 `RDSEED` after a safe CPUID feature check.
+/// Attempt to collect 32 bytes from `x86_64` `RDSEED` after a safe CPUID feature check.
 #[cfg(target_arch = "x86_64")]
 pub fn collect_hardware_entropy() -> Option<Zeroizing<[u8; 32]>> {
     if !std::arch::is_x86_feature_detected!("rdseed") {
