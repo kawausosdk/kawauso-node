@@ -1,0 +1,35 @@
+[package]
+name = "xmr-watcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+test-loopback = []
+
+[dependencies]
+blake3 = { workspace = true }
+dashmap = { workspace = true }
+ed25519-dalek = { workspace = true }
+getrandom = { workspace = true }
+hex = { workspace = true }
+reqwest = { workspace = true }
+sandbox = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tls = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+ttl-store = { workspace = true }
+types = { workspace = true }
+webhook-hmac = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+xmr-watcher = { path = ".", features = ["test-loopback"] }

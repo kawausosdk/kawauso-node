@@ -1,0 +1,15 @@
+[package]
+name = "pqc-auth"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ed25519-dalek = { workspace = true }
+getrandom = { workspace = true }
+ml-dsa = { workspace = true }
+thiserror = { workspace = true }
+zeroize = { workspace = true }

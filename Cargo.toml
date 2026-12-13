@@ -1,0 +1,72 @@
+[workspace]
+members = ["crates/*"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+axum = "0.8.9"
+tokio = { version = "1", features = ["full"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+webpki-root-certs = "1.0"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "socks"] }
+curve25519-dalek = "4"
+ed25519-dalek = { version = "2", features = ["rand_core", "zeroize"] }
+ml-dsa = { version = "0.1", features = ["rand_core", "zeroize"] }
+x-wing = { version = "0.1.1", features = ["getrandom", "zeroize"] }
+aes-gcm = "0.10"
+blake3 = "1.8"
+getrandom = { version = "0.3", features = ["std"] }
+rand = "0.8"
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+base64 = "0.22"
+zeroize = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dashmap = "6"
+typeshare = "1"
+utoipa = { version = "6.0.0", features = ["axum_extras"] }
+landlock = "0.4.8"
+seccompiler = "0.5.0"
+libc = "0.2"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+types = { path = "crates/types" }
+trng = { path = "crates/trng" }
+pqc-auth = { path = "crates/pqc-auth" }
+pqc-kem = { path = "crates/pqc-kem" }
+ttl-store = { path = "crates/ttl-store" }
+sandbox = { path = "crates/sandbox" }
+tls = { path = "crates/tls" }
+webhook-hmac = { path = "crates/webhook-hmac" }
+xmr-watcher = { path = "crates/xmr-watcher" }
+relay-node = { path = "crates/relay-node" }
+node-rewards = { path = "crates/node-rewards" }
+p2p-discovery = { path = "crates/p2p-discovery" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+missing_debug_implementations = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+await_holding_lock = "deny"
+dbg_macro = "warn"
+allow_attributes = "warn"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+module_inception = "allow"
