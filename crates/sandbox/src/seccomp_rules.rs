@@ -94,11 +94,15 @@ pub(crate) fn no_prot_exec_rules() -> Result<Vec<SeccompRule>, SandboxError> {
 }
 
 #[cfg(target_os = "linux")]
-#[allow(clippy::unnecessary_cast)]
+fn ioctl_u64<T: TryInto<u64>>(val: T) -> u64 {
+    val.try_into().unwrap_or(0)
+}
+
+#[cfg(target_os = "linux")]
 pub(crate) fn ioctl_rules() -> Result<Vec<SeccompRule>, SandboxError> {
     Ok(vec![
-        eq_dword_rule(1, libc::FIONBIO as u64)?,
-        eq_dword_rule(1, libc::FIOCLEX as u64)?,
+        eq_dword_rule(1, ioctl_u64(libc::FIONBIO))?,
+        eq_dword_rule(1, ioctl_u64(libc::FIOCLEX))?,
     ])
 }
 
