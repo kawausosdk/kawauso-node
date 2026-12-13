@@ -1,6 +1,6 @@
 //! Concatenated hybrid Ed25519 + ML-DSA-65 public keys, signatures, and keypair helpers.
 
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::ZeroizeOnDrop;
 
 use crate::{
     ed25519::{ED25519_PK_LEN, ED25519_SIG_LEN, Ed25519Keypair},
@@ -92,11 +92,13 @@ impl HybridSignature {
 }
 
 /// Client/test hybrid Ed25519 + ML-DSA-65 signing keypair zeroized on drop.
-#[derive(Debug, Clone, Zeroize, ZeroizeOnDrop)]
+#[derive(Debug, Clone)]
 pub struct HybridKeypair {
     ed25519: Ed25519Keypair,
     mldsa65: MlDsa65Keypair,
 }
+
+impl ZeroizeOnDrop for HybridKeypair {}
 
 impl HybridKeypair {
     /// Generate a fresh hybrid keypair from OS CSPRNG entropy.
@@ -111,7 +113,7 @@ impl HybridKeypair {
     }
 
     /// Construct a hybrid keypair deterministically from independent 32-byte seeds.
-    pub const fn from_seeds(ed_seed: &[u8; 32], mldsa_seed: &[u8; 32]) -> Self {
+    pub fn from_seeds(ed_seed: &[u8; 32], mldsa_seed: &[u8; 32]) -> Self {
         Self {
             ed25519: Ed25519Keypair::from_seed(ed_seed),
             mldsa65: MlDsa65Keypair::from_seed(mldsa_seed),

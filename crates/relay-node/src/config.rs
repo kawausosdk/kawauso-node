@@ -6,13 +6,15 @@ use pqc_kem::{decapsulation_key_from_bytes, generate_key_pair};
 use reqwest::Url;
 use serde::Deserialize;
 
+use crate::announce::{AnnounceConfig, announce_config_from_env};
 use crate::{RelayNodeError, RelayNodeState};
 
-/// Background gossip and drand configuration hydrated from environment variables.
+/// Background gossip, drand, and dynamic worker announce config hydrated from env vars.
 #[derive(Debug, Clone, Default)]
 pub struct RelayRuntimeConfig {
     pub gossip_seeds: Vec<String>,
     pub drand_url: Option<String>,
+    pub announce: Option<AnnounceConfig>,
 }
 
 #[derive(Deserialize)]
@@ -62,10 +64,7 @@ fn decode_hex_32(raw: &str, msg: &'static str) -> Result<[u8; 32], RelayNodeErro
 }
 
 fn env_non_empty(name: &str) -> Option<String> {
-    std::env::var(name)
-        .ok()
-        .map(|s| s.trim().to_owned())
-        .filter(|s| !s.is_empty())
+    std::env::var(name).ok().map(|s| s.trim().to_owned()).filter(|s| !s.is_empty())
 }
 
 /// Hydrate voucher keysets, ticket issuer pubkey, Sphinx keypair, local descriptor/operator ID,
@@ -145,5 +144,6 @@ pub fn hydrate_state_from_env(
         let _ = state.worker.validate_target_url(&drand_url)?;
         cfg.drand_url = Some(drand_url);
     }
+    cfg.announce = announce_config_from_env(&state.worker)?;
     Ok((state, cfg))
 }

@@ -85,7 +85,13 @@ impl NodeTelemetry {
     }
 
     pub fn finish_task(&self, ok: bool, earned_piconero: u64) {
-        let _ = self.0.active.fetch_update(Relaxed, Relaxed, |v| Some(v.saturating_sub(1)));
+        let mut cur = self.0.active.load(Relaxed);
+        while cur > 0 {
+            match self.0.active.compare_exchange_weak(cur, cur - 1, Relaxed, Relaxed) {
+                Ok(_) => break,
+                Err(next) => cur = next,
+            }
+        }
         if !ok {
             self.record_rejected();
             return;

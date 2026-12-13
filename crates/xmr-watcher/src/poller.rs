@@ -99,7 +99,7 @@ impl XmrPoller {
                 &prev,
             );
             if eval.reorg_detected {
-                warn!(swap_id = %sub.swap_id, prev = ?prev.stage, next = ?eval.effective_stage, "xmr reorg detected; downgrading stage");
+                warn!(prev = ?prev.stage, next = ?eval.effective_stage, "xmr reorg detected; downgrading stage");
             }
             save_poll_state(
                 &self.states,
@@ -111,7 +111,7 @@ impl XmrPoller {
                 if let Err(err) =
                     dispatch_milestone(&self.dispatcher, &self.secret, &sub, &milestone).await
                 {
-                    warn!(swap_id = %sub.swap_id, event = ?milestone.event_type, %err, "webhook dispatch failed; isolating swap");
+                    warn!(event = ?milestone.event_type, %err, "webhook dispatch failed; isolating swap");
                     break;
                 }
                 save_poll_state(

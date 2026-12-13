@@ -44,6 +44,7 @@ impl MoneroWalletRpc {
         let http = Client::builder()
             .timeout(timeout)
             .redirect(Policy::none())
+            .no_proxy()
             .tls_backend_preconfigured(tls_cfg)
             .build()?;
         let trimmed = base.trim_end_matches('/');
@@ -54,6 +55,11 @@ impl MoneroWalletRpc {
         };
         let parsed = reqwest::Url::parse(&endpoint)
             .map_err(|_| XmrWatcherError::InvalidConfig("MONERO_WALLET_RPC_URL is invalid"))?;
+        if !parsed.username().is_empty() || parsed.password().is_some() {
+            return Err(XmrWatcherError::InvalidConfig(
+                "MONERO_WALLET_RPC_URL must not contain embedded userinfo",
+            ));
+        }
         let request_uri = parsed.path().to_owned();
         Ok(Self {
             http,

@@ -15,11 +15,13 @@ pub const MLDSA65_PK_LEN: usize = 1952;
 /// Expected byte length of an encoded ML-DSA-65 signature.
 pub const MLDSA65_SIG_LEN: usize = 3309;
 
-/// ML-DSA-65 signing keypair holding its 32-byte seed zeroized on drop.
-#[derive(Clone, Zeroize, ZeroizeOnDrop)]
+/// ML-DSA-65 signing keypair caching its expanded FIPS 204 key, zeroized on drop.
+#[derive(Clone)]
 pub struct MlDsa65Keypair {
-    seed: [u8; 32],
+    signing_key: Box<SigningKey<MlDsa65>>,
 }
+
+impl ZeroizeOnDrop for MlDsa65Keypair {}
 
 impl fmt::Debug for MlDsa65Keypair {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -37,24 +39,20 @@ impl MlDsa65Keypair {
     pub fn generate() -> Result<Self, PqcAuthError> {
         let mut seed = Zeroizing::new([0_u8; 32]);
         getrandom::fill(&mut *seed).map_err(|err| PqcAuthError::Entropy(err.to_string()))?;
-        Ok(Self { seed: *seed })
+        Ok(Self::from_seed(&seed))
     }
 
     /// Construct an ML-DSA-65 keypair deterministically from a 32-byte seed.
-    pub const fn from_seed(seed: &[u8; 32]) -> Self {
-        Self { seed: *seed }
-    }
-
-    fn signing_key(&self) -> SigningKey<MlDsa65> {
-        let seed = Seed::from(self.seed);
-        SigningKey::<MlDsa65>::from_seed(&seed)
+    pub fn from_seed(seed: &[u8; 32]) -> Self {
+        let mut seed_buf = Seed::from(*seed);
+        let signing_key = Box::new(SigningKey::<MlDsa65>::from_seed(&seed_buf));
+        seed_buf.zeroize();
+        Self { signing_key }
     }
 
     /// Return the 1952-byte FIPS 204 encoded ML-DSA-65 verifying key.
     pub fn verifying_key_bytes(&self) -> [u8; MLDSA65_PK_LEN] {
-        let sk = self.signing_key();
-        let encoded = sk.verifying_key().encode();
-        encoded.into()
+        self.signing_key.verifying_key().encode().into()
     }
 
     /// Sign `message` deterministically with ML-DSA-65.
@@ -62,8 +60,8 @@ impl MlDsa65Keypair {
     /// # Errors
     /// Returns `PqcAuthError::MlDsaSigningFailed` if signing fails.
     pub fn sign(&self, message: &[u8]) -> Result<[u8; MLDSA65_SIG_LEN], PqcAuthError> {
-        let sk = self.signing_key();
-        let sig = sk
+        let sig = self
+            .signing_key
             .try_sign(message)
             .map_err(|_| PqcAuthError::MlDsaSigningFailed)?;
         Ok(sig.encode().into())

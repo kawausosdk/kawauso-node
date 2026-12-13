@@ -30,6 +30,20 @@ pub struct CheckoutFragmentPayload {
     pub expires_at_unix: u64,
 }
 
+/// Cryptographic merchant signature proof attached to live web checkout swap builds.
+#[typeshare]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct CheckoutProof {
+    /// Base64url-encoded canonical checkout payload bytes signed by the merchant.
+    pub canonical_payload: String,
+    /// Base64url-encoded merchant public key (Ed25519 32B or Hybrid 1984B).
+    pub pk: String,
+    /// Base64url-encoded merchant signature (Ed25519 64B or Hybrid 3373B).
+    pub sig: String,
+    /// Signed merchant settlement destination address bound inside `canonical_payload`.
+    pub dest: String,
+}
+
 #[cfg(test)]
 mod tests {
     use super::CheckoutFragmentPayload;

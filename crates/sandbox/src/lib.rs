@@ -6,6 +6,7 @@ mod seccomp_rules;
 
 pub use error::SandboxError;
 pub use profile::SandboxProfile;
+pub use seccomp_rules::{ALLOWED_SOCKET_DOMAINS, allowed_socket_domain_type_pairs};
 
 /// Enforce kernel-level sandboxing (Landlock `ABI::V4`/`V5` + seccomp-bpf) with the default profile.
 ///

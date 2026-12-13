@@ -51,7 +51,7 @@ async fn run(cfg: WatcherConfig) -> Result<(), XmrWatcherError> {
     );
     let (tx, rx) = watch::channel(false);
     info!(
-        rpc_url = %cfg.rpc_url,
+        rpc_endpoint = %cfg.sanitized_rpc_endpoint(),
         rpc_port = cfg.rpc_port,
         webhook_port = cfg.webhook_port,
         account_index = cfg.account_index,
@@ -59,8 +59,30 @@ async fn run(cfg: WatcherConfig) -> Result<(), XmrWatcherError> {
         "starting view-only xmr-watcher"
     );
     let handle = tokio::spawn(async move { poller.run_until(rx).await });
-    let _ = tokio::signal::ctrl_c().await;
+    shutdown_signal().await;
     let _ = tx.send(true);
     let _ = handle.await;
     Ok(())
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut sig) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            let _ = sig.recv().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        () = ctrl_c => {}
+        () = terminate => {}
+    }
 }

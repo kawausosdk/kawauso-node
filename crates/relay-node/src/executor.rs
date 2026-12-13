@@ -113,14 +113,14 @@ pub(crate) async fn post_json_tor(
         }
         buf.extend_from_slice(&chunk);
     }
-    let text = String::from_utf8_lossy(&buf).into_owned();
     if !status.is_success() {
         return Err(RelayNodeError::UpstreamStatus {
             status: status.as_u16(),
-            body: text,
+            body: String::from_utf8_lossy(&buf).into_owned(),
         });
     }
-    let payload: Value = serde_json::from_str(&text).unwrap_or(Value::String(text));
+    let payload: Value = serde_json::from_slice(&buf)
+        .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&buf).into_owned()));
     Ok(RelayTaskOutcome {
         task_kind: kind.to_owned(),
         status_code: status.as_u16(),

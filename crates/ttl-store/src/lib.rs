@@ -4,7 +4,9 @@ mod entry;
 pub mod store;
 pub mod sweeper;
 
-pub use store::{DEFAULT_MAX_ENTRIES, NONCE_TTL, QUOTE_TTL, RELAY_BUFFER_TTL, TtlStore};
+pub use store::{
+    DEFAULT_MAX_ENTRIES, InsertIfAbsentOutcome, NONCE_TTL, QUOTE_TTL, RELAY_BUFFER_TTL, TtlStore,
+};
 pub use sweeper::{DEFAULT_SWEEP_INTERVAL, SweeperHandle, spawn_sweeper};
 
 #[cfg(test)]

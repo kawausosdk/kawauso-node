@@ -14,7 +14,7 @@ use utoipa::ToSchema;
 pub use auth::{
     AuthChallengeRequest, AuthChallengeResponse, AuthVerifyRequest, AuthVerifyResponse,
 };
-pub use checkout::CheckoutFragmentPayload;
+pub use checkout::{CheckoutFragmentPayload, CheckoutProof};
 pub use fees::{
     DEEP_POOL_DEFAULT_FEE_BPS, DEEP_POOL_WHALE_FEE_BPS, STREAM_DEFAULT_FEE_BPS,
     STREAM_WHALE_FEE_BPS, WHALE_VOLUME_THRESHOLD_USD,

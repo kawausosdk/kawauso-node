@@ -89,6 +89,10 @@ impl TorWorker {
             .no_proxy()
             .proxy(req_proxy)
             .redirect(Policy::none())
+            .connect_timeout(Duration::from_secs(5))
+            .tcp_nodelay(true)
+            .tcp_keepalive(Duration::from_secs(30))
+            .pool_idle_timeout(Duration::from_secs(60))
             .timeout(timeout)
             .build()
             .map_err(|e| RelayNodeError::ClientBuild(e.to_string()))?;

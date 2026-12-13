@@ -1,5 +1,6 @@
 //! Uniform all-role Tor-only blind community swarm worker (`kawauso-verify` boundary).
 
+pub mod announce;
 pub mod attestation;
 mod attestation_digest;
 mod attestation_handler;
@@ -39,6 +40,7 @@ use axum::Router;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use announce::{AnnounceConfig, WORKER_ANNOUNCE_INTERVAL, spawn_worker_announcer};
 pub use attestation::{AttestationQuery, NodeAttestationIdentity};
 pub use attestation_verify::{
     NodeAttestationResponse, attestation_signing_digest, attestation_signing_digest_for_realm,

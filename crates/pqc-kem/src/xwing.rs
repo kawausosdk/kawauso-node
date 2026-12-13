@@ -2,7 +2,8 @@
 
 use x_wing::{
     CIPHERTEXT_SIZE, Ciphertext, DECAPSULATION_KEY_SIZE, Decapsulate, DecapsulationKey,
-    ENCAPSULATION_KEY_SIZE, Encapsulate, EncapsulationKey, Kem, KeyExport, TryKeyInit, XWingKem,
+    Decapsulator, ENCAPSULATION_KEY_SIZE, Encapsulate, EncapsulationKey, Kem, KeyExport,
+    TryKeyInit, XWingKem,
 };
 use zeroize::Zeroizing;
 
@@ -25,6 +26,11 @@ pub fn generate_key_pair() -> (DecapsulationKey, EncapsulationKey) {
 /// Serialize an X-Wing encapsulation key to `1216` bytes.
 pub fn encapsulation_key_to_bytes(ek: &EncapsulationKey) -> [u8; XWING_EK_LEN] {
     ek.to_bytes().into()
+}
+
+/// Derive the X-Wing encapsulation (public) key from a decapsulation key.
+pub fn encapsulation_key_from_dk(dk: &DecapsulationKey) -> &EncapsulationKey {
+    dk.encapsulation_key()
 }
 
 /// Deserialize an X-Wing encapsulation key from `1216` bytes.

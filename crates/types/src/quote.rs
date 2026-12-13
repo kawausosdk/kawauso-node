@@ -5,7 +5,7 @@ use typeshare::typeshare;
 use utoipa::ToSchema;
 
 pub use crate::swap_status::{SwapStatus, SwapStatusResponse};
-use crate::{PairClass, PrivacyPoolProvider, ProcessingMode, SettlementRail};
+use crate::{CheckoutProof, PairClass, PrivacyPoolProvider, ProcessingMode, SettlementRail};
 
 /// Input parameters for `POST /v1/quotes`.
 #[typeshare]
@@ -108,6 +108,8 @@ pub struct BuildSwapRequest {
     pub privacy_pool: PrivacyPoolProvider,
     #[serde(default)]
     pub acknowledge_deep_pool: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checkout_proof: Option<CheckoutProof>,
 }
 
 /// Non-custodial swap instruction response from `POST /v1/swap/build`.

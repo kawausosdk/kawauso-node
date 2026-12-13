@@ -11,10 +11,13 @@ use p2p_discovery::{
     verify_report_data_binding_with_verifier,
 };
 use serde_json::json;
+use tokio::sync::Semaphore;
 
 use crate::attestation::AttestationQuery;
 use crate::rate_limit::RouteBucket;
 use crate::{NodeAttestationIdentity, RelayNodeError, RelayNodeState};
+
+static ATTESTATION_SIGN_SEMAPHORE: Semaphore = Semaphore::const_new(4);
 
 pub(crate) fn verify_tee_section(
     ed_pk: &[u8; 32],
@@ -61,28 +64,33 @@ pub(crate) async fn handle_attestation(
     State(state): State<RelayNodeState>,
     Query(query): Query<AttestationQuery>,
 ) -> Response {
-    let mut r = if state.rate_limiter.try_take(RouteBucket::Attestation) {
-        match state.attestation.sign_challenge(&query.nonce) {
-            Ok(p) => {
-                state.telemetry.record_attestation();
-                (StatusCode::OK, Json(p)).into_response()
-            }
-            Err(e) => {
-                state.telemetry.record_rejected();
-                (
-                    StatusCode::BAD_REQUEST,
-                    Json(json!({"error": e.to_string()})),
-                )
-                    .into_response()
-            }
-        }
-    } else {
+    let mut r = if !state.rate_limiter.try_take(RouteBucket::Attestation) {
         state.telemetry.record_rejected();
         (
             StatusCode::TOO_MANY_REQUESTS,
             Json(json!({"error": RelayNodeError::RateLimited.to_string()})),
         )
             .into_response()
+    } else if let Ok(_permit) = ATTESTATION_SIGN_SEMAPHORE.try_acquire() {
+        let attestation = Arc::clone(&state.attestation);
+        let nonce = query.nonce;
+        match tokio::task::spawn_blocking(move || attestation.sign_challenge(&nonce)).await {
+            Ok(Ok(p)) => {
+                state.telemetry.record_attestation();
+                (StatusCode::OK, Json(p)).into_response()
+            }
+            Ok(Err(e)) => {
+                state.telemetry.record_rejected();
+                (StatusCode::BAD_REQUEST, Json(json!({"error": e.to_string()}))).into_response()
+            }
+            Err(_) => {
+                state.telemetry.record_rejected();
+                (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": "signing task failed"}))).into_response()
+            }
+        }
+    } else {
+        state.telemetry.record_rejected();
+        (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"error": "attestation signer busy"}))).into_response()
     };
     r.headers_mut()
         .insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));

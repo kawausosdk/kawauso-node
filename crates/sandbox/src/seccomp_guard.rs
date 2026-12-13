@@ -44,10 +44,14 @@ pub fn apply_seccomp(profile: SandboxProfile) -> Result<(), SandboxError> {
     for &nr in base_allowed_syscalls() {
         rules.insert(nr, vec![]);
     }
+    rules.insert(libc::SYS_newfstatat, vec![]);
+    rules.insert(libc::SYS_statx, vec![]);
     #[cfg(target_arch = "x86_64")]
     {
         rules.insert(libc::SYS_epoll_wait, vec![]);
         rules.insert(libc::SYS_poll, vec![]);
+        rules.insert(libc::SYS_stat, vec![]);
+        rules.insert(libc::SYS_lstat, vec![]);
     }
     if profile.allows_server_sockets() {
         rules.insert(libc::SYS_bind, vec![]);
@@ -61,11 +65,9 @@ pub fn apply_seccomp(profile: SandboxProfile) -> Result<(), SandboxError> {
     rules.insert(libc::SYS_mprotect, no_prot_exec_rules()?);
     rules.insert(libc::SYS_ioctl, ioctl_rules()?);
     rules.insert(libc::SYS_prctl, prctl_rules()?);
-    if profile.allows_dns_files() {
-        rules.insert(libc::SYS_openat, open_rdonly_rules(2)?);
-        #[cfg(target_arch = "x86_64")]
-        rules.insert(libc::SYS_open, open_rdonly_rules(1)?);
-    }
+    rules.insert(libc::SYS_openat, open_rdonly_rules(2)?);
+    #[cfg(target_arch = "x86_64")]
+    rules.insert(libc::SYS_open, open_rdonly_rules(1)?);
 
     let filter = SeccompFilter::new(
         rules,

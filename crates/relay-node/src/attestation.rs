@@ -87,6 +87,23 @@ impl NodeAttestationIdentity {
         self
     }
 
+    /// Return the node's 32-byte Ed25519 verifying key.
+    #[must_use]
+    pub fn ed25519_pubkey(&self) -> [u8; 32] {
+        self.keypair.public_key().ed25519
+    }
+
+    /// Sign `message` with the node's Ed25519 key.
+    ///
+    /// # Errors
+    /// Returns [`RelayNodeError::AttestationFailed`] on signing failure.
+    pub fn sign_ed25519(&self, message: &[u8]) -> Result<[u8; 64], RelayNodeError> {
+        self.keypair
+            .sign(message)
+            .map(|sig| sig.ed25519)
+            .map_err(|_| RelayNodeError::AttestationFailed("ed25519 signing failed"))
+    }
+
     /// Sign a fresh client nonce challenge bound to realm, version, binary digest, sandbox, and TEE.
     ///
     /// # Errors

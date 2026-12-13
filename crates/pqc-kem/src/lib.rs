@@ -28,7 +28,7 @@ pub use x_wing::{DecapsulationKey, EncapsulationKey};
 pub use xwing::{
     XWING_CT_LEN, XWING_DK_LEN, XWING_EK_LEN, XWING_SHARED_LEN, decapsulate,
     decapsulation_key_from_bytes, encapsulate, encapsulation_key_from_bytes,
-    encapsulation_key_to_bytes, generate_key_pair,
+    encapsulation_key_from_dk, encapsulation_key_to_bytes, generate_key_pair,
 };
 
 #[cfg(test)]

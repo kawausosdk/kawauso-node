@@ -108,3 +108,28 @@ async fn rpc_basic_auth_sends_authorization_header_and_redacts_debug()
     );
     Ok(())
 }
+
+#[test]
+fn rpc_url_rejects_embedded_userinfo_and_sanitizes_endpoint() -> Result<(), XmrWatcherError> {
+    let secret = "s".repeat(32);
+    let with_creds = HashMap::from([
+        ("KAWAUSO_WEBHOOK_SECRET", secret.as_str()),
+        ("MONERO_WALLET_RPC_URL", "http://alice:secret@127.0.0.1:18083/json_rpc"),
+    ]);
+    assert!(matches!(
+        WatcherConfig::from_lookup(|k| with_creds.get(k).map(|v| (*v).to_owned())),
+        Err(XmrWatcherError::InvalidConfig(_))
+    ));
+    assert!(matches!(
+        MoneroWalletRpc::new("http://alice:secret@127.0.0.1:18083", Duration::from_secs(2)),
+        Err(XmrWatcherError::InvalidConfig(_))
+    ));
+    let with_query = HashMap::from([
+        ("KAWAUSO_WEBHOOK_SECRET", secret.as_str()),
+        ("MONERO_WALLET_RPC_URL", "http://127.0.0.1:18083/custom?token=xyz"),
+    ]);
+    let cfg = WatcherConfig::from_lookup(|k| with_query.get(k).map(|v| (*v).to_owned()))?;
+    assert_eq!(cfg.sanitized_rpc_endpoint(), "127.0.0.1:18083");
+    assert!(!format!("{cfg:?}").contains("token=xyz"));
+    Ok(())
+}

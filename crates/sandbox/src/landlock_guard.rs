@@ -74,6 +74,11 @@ fn try_enforce_abi(
         .create()
         .map_err(|e| SandboxError::Landlock(e.to_string()))?;
 
+    if let Ok(fd) = PathFd::new("/etc/ssl/certs/ca-certificates.crt") {
+        ruleset = ruleset
+            .add_rule(PathBeneath::new(fd, AccessFs::ReadFile))
+            .map_err(|e| SandboxError::Landlock(e.to_string()))?;
+    }
     if profile.allows_dns_files() {
         for path in ["/etc/resolv.conf", "/etc/hosts"] {
             if let Ok(fd) = PathFd::new(path) {

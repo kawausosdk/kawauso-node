@@ -34,7 +34,7 @@ pub struct WatcherConfig {
 impl fmt::Debug for WatcherConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("WatcherConfig")
-            .field("rpc_url", &self.rpc_url)
+            .field("rpc_endpoint", &self.sanitized_rpc_endpoint())
             .field("rpc_port", &self.rpc_port)
             .field("webhook_port", &self.webhook_port)
             .field("webhook_secret", &"<redacted>")
@@ -42,11 +42,21 @@ impl fmt::Debug for WatcherConfig {
             .field("rpc_pass", &self.rpc_pass.as_ref().map(|_| "<redacted>"))
             .field("account_index", &self.account_index)
             .field("poll_interval", &self.poll_interval)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
 impl WatcherConfig {
+    /// Return sanitized `host:port` for logging (never path, query, or userinfo).
+    #[must_use]
+    pub fn sanitized_rpc_endpoint(&self) -> String {
+        let host = reqwest::Url::parse(&self.rpc_url)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_owned))
+            .unwrap_or_else(|| "<invalid>".to_owned());
+        format!("{host}:{}", self.rpc_port)
+    }
+
     /// Parse and validate configuration from process environment variables.
     ///
     /// # Errors
@@ -76,6 +86,11 @@ impl WatcherConfig {
             .unwrap_or_else(|| DEFAULT_RPC_URL.to_owned());
         let parsed_rpc = reqwest::Url::parse(&rpc_url)
             .map_err(|_| XmrWatcherError::InvalidConfig("MONERO_WALLET_RPC_URL is invalid"))?;
+        if !parsed_rpc.username().is_empty() || parsed_rpc.password().is_some() {
+            return Err(XmrWatcherError::InvalidConfig(
+                "MONERO_WALLET_RPC_URL must not contain embedded userinfo; use MONERO_RPC_USER/PASS",
+            ));
+        }
         let rpc_port = parsed_rpc
             .port_or_known_default()
             .filter(|&p| p > 0)

@@ -11,7 +11,7 @@ use relay_node::{
     DEFAULT_TOR_TASK_TIMEOUT, HardenedListener, NodeAttestationIdentity, RelayNodeError,
     RelayNodeState, TamagotchiViewConfig, TorWorker, cli_help_text, current_binary_sha256,
     hydrate_state_from_env, parse_cli_args, parse_tor_socks_port, relay_router_with_state,
-    run_demo_tui, should_enable_tui, spawn_tamagotchi_loop,
+    run_demo_tui, should_enable_tui, spawn_tamagotchi_loop, spawn_worker_announcer,
 };
 use tracing_subscriber::EnvFilter;
 
@@ -95,6 +95,9 @@ fn main() -> Result<(), RelayNodeError> {
                 }
             });
         }
+        if let Some(announce_cfg) = runtime_cfg.announce {
+            let _announcer = spawn_worker_announcer(state.clone(), announce_cfg);
+        }
         if enable_tui {
             spawn_tamagotchi_loop(state.clone(), tui_cfg);
         }
@@ -107,7 +110,31 @@ fn main() -> Result<(), RelayNodeError> {
                 "kawauso relay-node listening (pre-Tokio sandbox + Tor socks5h:// + hardened HTTP)"
             );
         }
-        axum::serve(listener, relay_router_with_state(state)).await?;
+        axum::serve(listener, relay_router_with_state(state))
+            .with_graceful_shutdown(shutdown_signal())
+            .await?;
         Ok(())
     })
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut sig) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            let _ = sig.recv().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        () = ctrl_c => {}
+        () = terminate => {}
+    }
 }

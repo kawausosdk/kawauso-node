@@ -111,3 +111,24 @@ fn multi_tor_proxy_ports_parse_and_wire_into_landlock_api_profile() -> Result<()
     assert!(matches!(bad, Err(SandboxError::Landlock(_))));
     Ok(())
 }
+
+#[test]
+fn seccomp_socket_rules_pin_af_inet_and_af_inet6_only() {
+    let tor_pairs = sandbox::allowed_socket_domain_type_pairs(true);
+    let clearnet_pairs = sandbox::allowed_socket_domain_type_pairs(false);
+    assert_eq!(tor_pairs.len(), 8);
+    assert_eq!(clearnet_pairs.len(), 16);
+    for &(domain, sock_type) in &tor_pairs {
+        assert!(sandbox::ALLOWED_SOCKET_DOMAINS.contains(&domain));
+        assert_eq!(sock_type & 0xff, 1, "tor_only must only allow SOCK_STREAM");
+    }
+    for &(domain, sock_type) in &clearnet_pairs {
+        assert!(sandbox::ALLOWED_SOCKET_DOMAINS.contains(&domain));
+        assert!(matches!(sock_type & 0xff, 1 | 2));
+    }
+    // Forbidden address families: AF_UNIX(1), AF_NETLINK(16), AF_PACKET(17), AF_VSOCK(40)
+    for forbidden in [1_u64, 16, 17, 40] {
+        assert!(!clearnet_pairs.iter().any(|(d, _)| *d == forbidden));
+        assert!(!tor_pairs.iter().any(|(d, _)| *d == forbidden));
+    }
+}
