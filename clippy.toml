@@ -2,4 +2,3 @@ msrv = "1.86.0"
 too-many-arguments-threshold = 6
 cognitive-complexity-threshold = 18
 type-complexity-threshold = 200
-msrv = "1.86.0"
