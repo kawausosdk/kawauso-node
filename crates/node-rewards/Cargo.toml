@@ -18,7 +18,7 @@ pqc-auth = { path = "../pqc-auth" }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-sha3 = "0.10"
+sha3 = "0.12"
 thiserror.workspace = true
 trng = { path = "../trng" }
 ttl-store = { path = "../ttl-store" }

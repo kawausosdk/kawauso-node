@@ -1162,15 +1162,6 @@ dependencies = [
 
 [[package]]
 name = "keccak"
-version = "0.1.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb26cec98cce3a3d96cbb7bced3c4b16e3d13f27ec56dbd62cbc8f39cfb9d653"
-dependencies = [
- "cpufeatures 0.2.17",
-]
-
-[[package]]
-name = "keccak"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e02f1e37c90b7e3bbc99980de74d43c7e4c926069ab6265c66237d9b1e90fa8"
@@ -1303,11 +1294,11 @@ checksum = "9925a4d0a6f32ee14147ecbc92a268e7caf4d763225c7c71241d2bae0ac61d4c"
 dependencies = [
  "cpufeatures 0.3.2",
  "hybrid-array",
- "keccak 0.2.3",
+ "keccak",
  "kem",
  "module-lattice",
  "rand_core 0.10.1",
- "sha3 0.12.0",
+ "sha3",
  "shake",
  "zeroize",
 ]
@@ -1338,7 +1329,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "sha3 0.10.9",
+ "sha3",
  "thiserror",
  "trng",
  "ttl-store",
@@ -1389,7 +1380,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
- "sha3 0.10.9",
+ "sha3",
  "thiserror",
  "tokio",
  "trng",
@@ -1679,7 +1670,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "sha3 0.10.9",
+ "sha3",
  "stealth",
  "thiserror",
  "tls",
@@ -2030,22 +2021,12 @@ dependencies = [
 
 [[package]]
 name = "sha3"
-version = "0.10.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77fd7028345d415a4034cf8777cd4f8ab1851274233b45f84e3d955502d93874"
-dependencies = [
- "digest 0.10.7",
- "keccak 0.1.6",
-]
-
-[[package]]
-name = "sha3"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bc9bad02c26382724b2d2692c6f179285e4b54eeecd7968f52a50059c3c11759"
 dependencies = [
  "digest 0.11.3",
- "keccak 0.2.3",
+ "keccak",
  "sponge-cursor",
 ]
 
@@ -2056,7 +2037,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09057cb2149ad4cbd2da1e26b351f9a4c354219421229c69c3063e6f61947c4a"
 dependencies = [
  "digest 0.11.3",
- "keccak 0.2.3",
+ "keccak",
  "sponge-cursor",
 ]
 
@@ -2186,7 +2167,7 @@ dependencies = [
  "hex",
  "k256",
  "serde",
- "sha3 0.10.9",
+ "sha3",
  "thiserror",
  "trng",
  "zeroize",
@@ -2891,7 +2872,7 @@ checksum = "01576e56599d01d75c5efcd5b30fa5de29e776f5a225e43fbf8c92c7302d4c8b"
 dependencies = [
  "kem",
  "ml-kem",
- "sha3 0.12.0",
+ "sha3",
  "shake",
  "x25519-dalek",
  "zeroize",
