@@ -20,7 +20,7 @@ ml-dsa = { version = "0.1", features = ["rand_core", "zeroize"] }
 x-wing = { version = "0.1.1", features = ["getrandom", "zeroize"] }
 aes-gcm = "0.10"
 blake3 = "1.8"
-getrandom = { version = "0.3", features = ["std"] }
+getrandom = { version = "0.4", features = ["std"] }
 rand = "0.8"
 sha2 = "0.11"
 sha3 = "0.10"
