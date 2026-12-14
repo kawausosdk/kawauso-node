@@ -30,7 +30,15 @@ pub mod telemetry;
 pub mod tor_worker;
 mod url_guard;
 pub mod userop;
+pub mod voucher_sync;
 pub mod watch_auth;
+pub mod watch_scanner;
+pub mod watch_scanner_evm;
+pub mod watch_scanner_post;
+mod watch_scanner_reorg;
+pub mod watch_scanner_xmr;
+mod watch_scanner_xmr_parse;
+mod watch_scanner_xmr_rpc;
 pub mod watch_store;
 mod watch_store_open;
 mod xmr_watch_attest;
@@ -76,6 +84,8 @@ pub use watch_auth::{
     HEADER_WATCH_SIG, HEADER_WATCH_TS, MAX_WATCH_AUTH_SKEW_SECS, verify_coordinator_request,
     watch_coord_digest,
 };
+pub use watch_scanner::{WatchScannerConfig, resolve_scanner_coordinator_url, spawn_watch_scanner};
+pub use watch_scanner_post::{DetectedPayment, build_signed_detection_attestation};
 pub use watch_store::{ActiveWatch, RelayWatchStore, WATCH_TICKET_AAD};
 pub use xmr_watch_ticket::{
     DEFAULT_NETWORK_REALM, DEFAULT_QUORUM_GRACE, DetectionObservation, MAX_ASSIGNED_OPERATORS,

@@ -1,5 +1,7 @@
 //! Unit tests for node binary allowlists, sandbox enforcement, and hardware TEE quote validation.
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use p2p_discovery::{
     ApprovedBinaryAllowlist, DiscoveryError, KAWAUSO_NETWORK_REALM, NodeIntegrityAttestation,
@@ -37,7 +39,7 @@ fn make_peer(
         network_realm: KAWAUSO_NETWORK_REALM.into(),
         onion_address: onion_v3_from_ed25519(&kp.public_key().ed25519),
         roles: PeerRoleFlags::all_uniform(),
-        epoch_unix: 500,
+        epoch_unix: SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs(),
         xmr_subaddress: Some(format!("8{}", sub_ch.to_string().repeat(94))),
         minor_index: Some(7),
         erc5564_stealth_meta_key: None,

@@ -107,10 +107,8 @@ async fn watch_ticket_auth_duplicate_capacity_tamper_and_delete() -> TestResult 
         StatusCode::OK
     );
     assert!(state.watch_store.contains("tkt_1"));
-    assert_eq!(
-        send(&r, signed_post(&sk, "tkt_1", &env1, ts)?).await?,
-        StatusCode::CONFLICT
-    );
+    assert_eq!(send(&r, signed_post(&sk, "tkt_1", &env1, ts)?).await?, StatusCode::UNAUTHORIZED);
+    assert_eq!(send(&r, signed_post(&sk, "tkt_1", &env1, ts + 1)?).await?, StatusCode::CONFLICT);
     let env2 = seal_ticket(&ek, "tkt_2")?;
     assert_eq!(
         send(&r, signed_post(&sk, "tkt_2", &env2, ts)?).await?,
@@ -131,18 +129,21 @@ async fn watch_ticket_auth_duplicate_capacity_tamper_and_delete() -> TestResult 
 }
 
 #[tokio::test]
-async fn watch_ticket_fails_closed_without_watch_dk_even_with_sphinx_dk() -> TestResult {
+async fn watch_ticket_falls_back_to_sphinx_dk_and_fails_closed_when_both_missing() -> TestResult {
     let sk = SigningKey::from_bytes(&[43_u8; 32]);
     let (sphinx_dk, ek) = generate_key_pair();
     let worker = TorWorker::new(Some("socks5h://127.0.0.1:9050"), DEFAULT_TOR_TASK_TIMEOUT)?;
-    let state = RelayNodeState::new(worker)?
+    let state_with_sphinx = RelayNodeState::new(worker.clone())?
         .with_sphinx_decapsulation_key(sphinx_dk)
         .with_watch_coordinator_pubkey(sk.verifying_key().to_bytes());
-    let r = relay_router_with_state(state);
-    let env = seal_ticket(&ek, "tkt_nokey")?;
-    assert_eq!(
-        send(&r, signed_post(&sk, "tkt_nokey", &env, now_unix()?)?).await?,
-        StatusCode::SERVICE_UNAVAILABLE
-    );
+    let r_ok = relay_router_with_state(state_with_sphinx.clone());
+    let env_ok = seal_ticket(&ek, "tkt_sphinx_fb")?;
+    assert_eq!(send(&r_ok, signed_post(&sk, "tkt_sphinx_fb", &env_ok, now_unix()?)?).await?, StatusCode::OK);
+    assert!(state_with_sphinx.watch_store.contains("tkt_sphinx_fb"));
+    let state_nokey = RelayNodeState::new(worker)?
+        .with_watch_coordinator_pubkey(sk.verifying_key().to_bytes());
+    let r_fail = relay_router_with_state(state_nokey);
+    let env_fail = seal_ticket(&ek, "tkt_nokey")?;
+    assert_eq!(send(&r_fail, signed_post(&sk, "tkt_nokey", &env_fail, now_unix()?)?).await?, StatusCode::SERVICE_UNAVAILABLE);
     Ok(())
 }

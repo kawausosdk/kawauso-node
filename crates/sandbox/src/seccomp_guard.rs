@@ -16,8 +16,8 @@ pub fn apply_seccomp(profile: SandboxProfile) -> Result<(), SandboxError> {
     use std::collections::BTreeMap;
 
     use crate::seccomp_rules::{
-        base_allowed_syscalls, ioctl_rules, no_prot_exec_rules, open_rdonly_rules, prctl_rules,
-        socket_rules, socketpair_unix_rules,
+        base_allowed_syscalls, clone_no_namespace_rules, ioctl_rules, no_prot_exec_rules,
+        open_rdonly_rules, prctl_rules, socket_rules, socketpair_unix_rules,
     };
 
     #[cfg(target_arch = "x86_64")]
@@ -59,6 +59,10 @@ pub fn apply_seccomp(profile: SandboxProfile) -> Result<(), SandboxError> {
         rules.insert(libc::SYS_accept, vec![]);
         rules.insert(libc::SYS_accept4, vec![]);
     }
+    // Pass SYS_clone3 through the main allowlist so the companion ENOSYS filter triggers glibc
+    // fallback to SYS_clone, which is filtered below to block namespace creation bits.
+    rules.insert(libc::SYS_clone3, vec![]);
+    rules.insert(libc::SYS_clone, clone_no_namespace_rules()?);
     rules.insert(libc::SYS_socket, socket_rules(profile.is_tor_only())?);
     rules.insert(libc::SYS_socketpair, socketpair_unix_rules()?);
     rules.insert(libc::SYS_mmap, no_prot_exec_rules()?);

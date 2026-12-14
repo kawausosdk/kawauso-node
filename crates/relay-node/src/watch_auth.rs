@@ -1,9 +1,10 @@
 //! Fail-closed Ed25519 coordinator authentication for `POST/DELETE /v1/watch/ticket`.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::http::HeaderMap;
 use ed25519_dalek::{Signature, VerifyingKey};
+use node_rewards::NullifierCache;
 use pqc_kem::decapsulation_key_from_bytes;
 
 use crate::{RelayNodeError, RelayNodeState};
@@ -32,13 +33,14 @@ pub fn watch_coord_digest(method: &str, ticket_id: &str, body: &[u8], ts_unix: u
     *h.finalize().as_bytes()
 }
 
-/// Verify pinned coordinator Ed25519 signature and timestamp freshness before any mutation.
+/// Verify pinned coordinator Ed25519 signature, timestamp freshness, and single-use replay guard.
 ///
 /// # Errors
 /// Returns `WatchCoordinatorUnconfigured` (`503`) if no pubkey is pinned, or `WatchUnauthorized`
-/// (`401`) on missing/invalid headers, timestamp skew > 60s, weak key, or invalid signature.
+/// (`401`) on missing/invalid headers, timestamp skew > 60s, weak key, invalid signature, or replay.
 pub fn verify_coordinator_request(
     expected_pk: Option<[u8; 32]>,
+    replay_cache: &NullifierCache,
     headers: &HeaderMap,
     method: &str,
     ticket_id: &str,
@@ -72,7 +74,12 @@ pub fn verify_coordinator_request(
     let sig = Signature::from_bytes(&sig_bytes);
     let digest = watch_coord_digest(method, ticket_id, body, ts);
     vk.verify_strict(&digest, &sig)
-        .map_err(|_| RelayNodeError::WatchUnauthorized)
+        .map_err(|_| RelayNodeError::WatchUnauthorized)?;
+    let replay_ttl = Duration::from_secs(2 * MAX_WATCH_AUTH_SKEW_SECS + 10);
+    if !replay_cache.try_insert_unique(hex::encode(digest), replay_ttl) {
+        return Err(RelayNodeError::WatchUnauthorized);
+    }
+    Ok(())
 }
 
 pub(crate) fn hydrate_watch_env(

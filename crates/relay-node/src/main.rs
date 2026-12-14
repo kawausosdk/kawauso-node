@@ -11,7 +11,8 @@ use relay_node::{
     DEFAULT_TOR_TASK_TIMEOUT, HardenedListener, NodeAttestationIdentity, RelayNodeError,
     RelayNodeState, TamagotchiViewConfig, TorWorker, cli_help_text, current_binary_sha256,
     hydrate_state_from_env, parse_cli_args, parse_tor_socks_port, relay_router_with_state,
-    run_demo_tui, should_enable_tui, spawn_tamagotchi_loop, spawn_worker_announcer,
+    resolve_scanner_coordinator_url, run_demo_tui, should_enable_tui, spawn_tamagotchi_loop,
+    spawn_watch_scanner, spawn_worker_announcer,
 };
 use tracing_subscriber::EnvFilter;
 
@@ -53,7 +54,10 @@ fn main() -> Result<(), RelayNodeError> {
         .with_binary_sha256(binary_sha256)
         .with_sandbox_flags(kernel_sandbox_active, kernel_sandbox_active, true);
     let base_state = RelayNodeState::with_identity(worker, attestation);
-    let (state, runtime_cfg) = hydrate_state_from_env(base_state)?;
+    let (state, mut runtime_cfg) = hydrate_state_from_env(base_state)?;
+    if let Some(ref mut a) = runtime_cfg.announce && cli.payout_xmr.is_some() {
+        a.payout_xmr.clone_from(&cli.payout_xmr);
+    }
     let tui_cfg = TamagotchiViewConfig::from_env(
         bind_addr.clone(),
         tor_socks_port,
@@ -95,8 +99,12 @@ fn main() -> Result<(), RelayNodeError> {
                 }
             });
         }
+        let scanner_coord = resolve_scanner_coordinator_url(runtime_cfg.announce.as_ref());
         if let Some(announce_cfg) = runtime_cfg.announce {
             let _announcer = spawn_worker_announcer(state.clone(), announce_cfg);
+        }
+        if let Some(coordinator_url) = scanner_coord {
+            let _scanner = spawn_watch_scanner(state.clone(), coordinator_url);
         }
         if enable_tui {
             spawn_tamagotchi_loop(state.clone(), tui_cfg);

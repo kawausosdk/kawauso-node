@@ -8,6 +8,7 @@ use pqc_kem::DecapsulationKey;
 use ttl_store::DEFAULT_SWEEP_INTERVAL;
 
 use crate::RelayNodeState;
+use crate::rate_limit::RelayRateLimiter;
 use crate::watch_store::RelayWatchStore;
 
 const DRAND_CACHE_TTL: Duration = Duration::from_secs(3_600);
@@ -82,6 +83,19 @@ impl RelayNodeState {
         self
     }
 
+    #[must_use]
+    pub fn with_rate_limiter(mut self, limiter: RelayRateLimiter) -> Self {
+        self.rate_limiter = limiter;
+        self
+    }
+
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn with_allow_bare_tasks_for_test(mut self, allow: bool) -> Self {
+        self.allow_unauthenticated_bare_tasks = allow;
+        self
+    }
+
     /// Purge expired entries across all RAM-only caches.
     pub fn purge_expired(&self) {
         let now = Instant::now();
@@ -90,6 +104,7 @@ impl RelayNodeState {
         let _ = self.spent_vouchers.purge_expired();
         let _ = self.spent_tickets.purge_expired();
         let _ = self.sphinx_replay_tags.purge_expired();
+        let _ = self.watch_auth_replay.purge_expired();
         let _ = self.watch_store.purge_expired();
         self.drand_beacons.retain(|_, (_, exp)| now < *exp);
     }

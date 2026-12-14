@@ -16,8 +16,9 @@ pub use auth::{
 };
 pub use checkout::{CheckoutFragmentPayload, CheckoutProof};
 pub use fees::{
-    DEEP_POOL_DEFAULT_FEE_BPS, DEEP_POOL_WHALE_FEE_BPS, STREAM_DEFAULT_FEE_BPS,
-    STREAM_WHALE_FEE_BPS, WHALE_VOLUME_THRESHOLD_USD,
+    DEEP_POOL_DEFAULT_FEE_BPS, DEEP_POOL_WHALE_FEE_BPS, HARD_MAX_TOTAL_FEE_BPS,
+    MAX_INTEGRATOR_FEE_BPS, MIN_PARTNER_DEEP_POOL_FEE_BPS, MIN_PARTNER_STREAM_FEE_BPS,
+    STREAM_DEFAULT_FEE_BPS, STREAM_WHALE_FEE_BPS, WHALE_VOLUME_THRESHOLD_USD,
 };
 pub use quote::{
     BuildSwapRequest, BuildSwapResponse, DeepPoolDisclosure, QuoteCandidate, QuoteRequest,
@@ -70,9 +71,19 @@ pub enum PairClass {
     SameChainSolana,
 }
 
+/// Exchange rate lock mode for instant-exchange swap quotes and builds.
+#[typeshare]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RateType {
+    #[default]
+    Float,
+    Fixed,
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{PairClass, PrivacyPoolProvider, ProcessingMode, SettlementRail};
+    use super::{PairClass, PrivacyPoolProvider, ProcessingMode, QuoteRequest, RateType, SettlementRail};
 
     #[test]
     fn volume_fee_schedule_and_enums_match_spec() -> Result<(), serde_json::Error> {
@@ -101,6 +112,14 @@ mod tests {
             serde_json::to_string(&PrivacyPoolProvider::OxbowV2)?,
             "\"0xbow_v2\""
         );
+        let default_req: QuoteRequest = serde_json::from_str(
+            r#"{"source_chain":"ethereum","source_asset":"USDC","destination_chain":"monero","destination_asset":"XMR","amount_in":"100","settlement_rail":"native_xmr","mode":"stream"}"#,
+        )?;
+        assert_eq!(default_req.rate_type, RateType::Float);
+        let fixed_req: QuoteRequest = serde_json::from_str(
+            r#"{"source_chain":"ethereum","source_asset":"USDC","destination_chain":"monero","destination_asset":"XMR","amount_in":"100","settlement_rail":"native_xmr","mode":"stream","rate_type":"fixed"}"#,
+        )?;
+        assert_eq!(fixed_req.rate_type, RateType::Fixed);
         Ok(())
     }
 }

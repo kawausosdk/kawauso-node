@@ -74,15 +74,16 @@ impl AspChunkStore {
                 "invalid ASP chunk root or size",
             ));
         }
+        let norm_hash = expected_hash.trim().to_ascii_lowercase();
         let actual = Self::hash_chunk(&norm_root, chunk_index, &data);
-        if actual != expected_hash.trim().to_ascii_lowercase() {
+        if actual != norm_hash {
             return Err(RelayNodeError::ChunkHashMismatch);
         }
         let mut guard = self
             .inner
             .lock()
             .map_err(|_| RelayNodeError::ChunkStoreFull)?;
-        guard.put((norm_root, chunk_index), data, ASP_CHUNK_TTL);
+        guard.put((norm_root, chunk_index, norm_hash), data, ASP_CHUNK_TTL);
         Ok(())
     }
 
@@ -97,17 +98,18 @@ impl AspChunkStore {
         expected_hash: &str,
     ) -> Result<Vec<u8>, RelayNodeError> {
         let norm_root = tree_root.trim().to_ascii_lowercase();
+        let norm_hash = expected_hash.trim().to_ascii_lowercase();
         let data = {
             let mut guard = self
                 .inner
                 .lock()
                 .map_err(|_| RelayNodeError::ChunkNotFound)?;
             guard
-                .get(&(norm_root.clone(), chunk_index))
+                .get(&(norm_root.clone(), chunk_index, norm_hash.clone()))
                 .ok_or(RelayNodeError::ChunkNotFound)?
         };
         let actual = Self::hash_chunk(&norm_root, chunk_index, &data);
-        if actual != expected_hash.trim().to_ascii_lowercase() {
+        if actual != norm_hash {
             return Err(RelayNodeError::ChunkHashMismatch);
         }
         Ok(data)

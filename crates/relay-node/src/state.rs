@@ -1,6 +1,7 @@
 //! Shared RAM-only state for a uniform all-role Kawauso community swarm node.
 
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Instant;
 
 use dashmap::DashMap;
@@ -16,6 +17,9 @@ use crate::telemetry::NodeTelemetry;
 use crate::watch_store::RelayWatchStore;
 use crate::{AspChunkStore, NodeAttestationIdentity, RelayNodeError, TorWorker};
 
+/// Hard ceiling on distinct `(keyset_id, amount_units)` voucher mint pubkeys kept in RAM.
+pub const MAX_VOUCHER_KEYSET_KEYS: usize = 64;
+
 pub(crate) type DrandBeaconMap = Arc<DashMap<u64, ([u8; 32], Instant)>>;
 
 /// Complete RAM-only runtime state for a uniform community swarm node (zero disk persistence).
@@ -27,7 +31,9 @@ pub struct RelayNodeState {
     pub spent_vouchers: NullifierCache,
     pub spent_tickets: NullifierCache,
     pub sphinx_replay_tags: NullifierCache,
-    pub voucher_keysets: VoucherKeysetRegistry,
+    pub watch_auth_replay: NullifierCache,
+    pub voucher_keysets: Arc<RwLock<VoucherKeysetRegistry>>,
+    pub(crate) voucher_key_count: Arc<AtomicUsize>,
     pub ticket_issuer_pubkey: Option<[u8; 32]>,
     pub min_ticket_expected_units: u64,
     pub(crate) drand_beacons: DrandBeaconMap,
@@ -67,26 +73,17 @@ impl RelayNodeState {
     /// Construct RAM-only node state using a pre-built [`NodeAttestationIdentity`].
     pub fn with_identity(worker: TorWorker, attestation: NodeAttestationIdentity) -> Self {
         Self {
-            worker,
-            chunk_store: AspChunkStore::new(),
-            peer_directory: PeerDirectory::new(Vec::new()),
-            spent_vouchers: NullifierCache::new(),
-            spent_tickets: NullifierCache::new(),
-            sphinx_replay_tags: NullifierCache::new(),
-            voucher_keysets: VoucherKeysetRegistry::new(),
-            ticket_issuer_pubkey: None,
-            min_ticket_expected_units: 1,
-            drand_beacons: Arc::new(DashMap::new()),
-            sphinx_dk: None,
-            watch_dk: None,
-            watch_coordinator_pk: None,
-            watch_store: RelayWatchStore::new(),
-            local_descriptor: None,
-            local_operator_id: None,
-            allowed_chunk_roots: Arc::new(DashMap::new()),
-            attestation: Arc::new(attestation),
-            rate_limiter: RelayRateLimiter::new(),
-            telemetry: NodeTelemetry::new(),
+            worker, chunk_store: AspChunkStore::new(), peer_directory: PeerDirectory::new(Vec::new()),
+            spent_vouchers: NullifierCache::new(), spent_tickets: NullifierCache::new(),
+            sphinx_replay_tags: NullifierCache::new(), watch_auth_replay: NullifierCache::new(),
+            voucher_keysets: Arc::new(RwLock::new(VoucherKeysetRegistry::new())),
+            voucher_key_count: Arc::new(AtomicUsize::new(0)),
+            ticket_issuer_pubkey: None, min_ticket_expected_units: 1,
+            drand_beacons: Arc::new(DashMap::new()), sphinx_dk: None, watch_dk: None,
+            watch_coordinator_pk: None, watch_store: RelayWatchStore::new(),
+            local_descriptor: None, local_operator_id: None,
+            allowed_chunk_roots: Arc::new(DashMap::new()), attestation: Arc::new(attestation),
+            rate_limiter: RelayRateLimiter::new(), telemetry: NodeTelemetry::new(),
             allow_unauthenticated_bare_tasks: false,
         }
     }
@@ -99,19 +96,33 @@ impl RelayNodeState {
 
     #[must_use]
     pub fn with_voucher_keysets(mut self, keysets: VoucherKeysetRegistry) -> Self {
-        self.voucher_keysets = keysets;
+        self.voucher_keysets = Arc::new(RwLock::new(keysets));
+        self.voucher_key_count = Arc::new(AtomicUsize::new(0));
         self
+    }
+
+    /// Register or refresh one NUT-12 voucher mint key in RAM (bounded to [`MAX_VOUCHER_KEYSET_KEYS`]).
+    pub fn register_voucher_mint_key(
+        &self, keyset_id: impl Into<String>, amount_units: u64, pubkey: [u8; 32],
+    ) -> bool {
+        let ks_id = keyset_id.into();
+        if ks_id.trim().is_empty() || ks_id.len() > 64 || amount_units == 0 { return false; }
+        let mut reg = self.voucher_keysets.write().unwrap_or_else(PoisonError::into_inner);
+        if reg.lookup(&ks_id, amount_units).is_some() {
+            reg.register(ks_id, amount_units, pubkey);
+            return true;
+        }
+        if self.voucher_key_count.load(Ordering::Relaxed) >= MAX_VOUCHER_KEYSET_KEYS { return false; }
+        reg.register(ks_id, amount_units, pubkey);
+        self.voucher_key_count.fetch_add(1, Ordering::Relaxed);
+        true
     }
 
     #[must_use]
     pub fn with_voucher_mint_key(
-        mut self,
-        keyset_id: impl Into<String>,
-        amount_units: u64,
-        pubkey: [u8; 32],
+        self, keyset_id: impl Into<String>, amount_units: u64, pubkey: [u8; 32],
     ) -> Self {
-        self.voucher_keysets
-            .register(keyset_id, amount_units, pubkey);
+        let _ = self.register_voucher_mint_key(keyset_id, amount_units, pubkey);
         self
     }
 
@@ -131,19 +142,6 @@ impl RelayNodeState {
     pub fn with_local_descriptor(mut self, desc: SignedPeerDescriptor) -> Self {
         let _ = self.peer_directory.ingest(&desc);
         self.local_descriptor = Some(desc);
-        self
-    }
-
-    #[must_use]
-    pub fn with_rate_limiter(mut self, limiter: RelayRateLimiter) -> Self {
-        self.rate_limiter = limiter;
-        self
-    }
-
-    #[doc(hidden)]
-    #[must_use]
-    pub const fn with_allow_bare_tasks_for_test(mut self, allow: bool) -> Self {
-        self.allow_unauthenticated_bare_tasks = allow;
         self
     }
 }

@@ -1,6 +1,7 @@
 //! Strictly RAM-only TTL store (`DashMap`) and 15-second background Tokio sweeper.
 
 mod entry;
+mod snapshot;
 pub mod store;
 pub mod sweeper;
 

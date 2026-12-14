@@ -23,6 +23,7 @@ blake3 = "1.8"
 getrandom = { version = "0.3", features = ["std"] }
 rand = "0.8"
 sha2 = "0.10"
+sha3 = "0.10"
 hmac = "0.12"
 hex = "0.4"
 base64 = "0.22"
@@ -47,6 +48,7 @@ ttl-store = { path = "crates/ttl-store" }
 sandbox = { path = "crates/sandbox" }
 tls = { path = "crates/tls" }
 webhook-hmac = { path = "crates/webhook-hmac" }
+stealth = { path = "crates/stealth" }
 xmr-watcher = { path = "crates/xmr-watcher" }
 relay-node = { path = "crates/relay-node" }
 node-rewards = { path = "crates/node-rewards" }

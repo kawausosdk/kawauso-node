@@ -11,6 +11,7 @@ mod operator_cap;
 mod privacy_pool_fee;
 pub mod quorum;
 pub mod reputation;
+mod reputation_digest;
 mod reputation_weights;
 pub mod selector;
 pub mod split;
@@ -43,10 +44,11 @@ pub use quorum::{
     resolve_quorum_consensus,
 };
 pub use reputation::{
-    DROPPED_TRANCHE_PENALTY, LANDLOCK_BONUS, MAX_REPUTATION_MULTIPLIER, RealmReputationRecord,
-    ReputationMetrics, TEE_BONUS, UNATTESTED_REPUTATION_MULTIPLIER, compute_keyed_reputation_mac,
-    compute_reputation_digest, reputation_multiplier, reputation_multiplier_verified,
-    reputation_weighted_traffic_bps, reputation_weighted_traffic_bps_verified,
+    DROPPED_TRANCHE_PENALTY, LANDLOCK_BONUS, MAX_REPUTATION_MULTIPLIER, MAX_REPUTATION_TTL_SECS,
+    RealmReputationRecord, ReputationMetrics, TEE_BONUS, UNATTESTED_REPUTATION_MULTIPLIER,
+    compute_keyed_reputation_mac, compute_reputation_digest, reputation_multiplier,
+    reputation_multiplier_verified, reputation_weighted_traffic_bps,
+    reputation_weighted_traffic_bps_verified,
 };
 pub use selector::{
     MAX_NODE_TRAFFIC_BPS, MIN_UPTIME_BPS, NodeCandidate, capped_traffic_weights_bps,

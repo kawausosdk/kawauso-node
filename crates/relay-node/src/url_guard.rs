@@ -43,7 +43,7 @@ pub(crate) fn validate_tor_target_url(
     }
 }
 
-fn is_forbidden_host(host: &str) -> bool {
+pub(crate) fn is_forbidden_host(host: &str) -> bool {
     let lower = host.trim_end_matches('.').to_ascii_lowercase();
     let last_label = lower.rsplit('.').next().unwrap_or("");
     if lower.is_empty() || matches!(last_label, "localhost" | "local" | "internal") {

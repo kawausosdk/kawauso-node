@@ -27,7 +27,7 @@ pub struct TtlStore<K, V>
 where
     K: Eq + Hash,
 {
-    inner: Arc<Inner<K, V>>,
+    pub(crate) inner: Arc<Inner<K, V>>,
 }
 
 impl<K: Eq + Hash, V> Clone for TtlStore<K, V> {
