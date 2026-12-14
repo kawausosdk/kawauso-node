@@ -60,6 +60,7 @@ pub(crate) async fn handle_watch_ticket(
     }
     if let Err(err) = verify_coordinator_request(
         state.watch_coordinator_pk,
+        &state.watch_auth_replay,
         &headers,
         "POST",
         &req.ticket_id,
@@ -68,7 +69,12 @@ pub(crate) async fn handle_watch_ticket(
         state.telemetry.record_rejected();
         return err.to_http_response();
     }
-    let Some(dk) = state.watch_dk.as_ref().map(Arc::clone) else {
+    let Some(dk) = state
+        .watch_dk
+        .as_ref()
+        .or(state.sphinx_dk.as_ref())
+        .map(Arc::clone)
+    else {
         state.telemetry.record_rejected();
         return RelayNodeError::WatchKeyUnavailable.to_http_response();
     };
@@ -112,6 +118,7 @@ pub(crate) async fn handle_delete_watch_ticket(
     }
     if let Err(err) = verify_coordinator_request(
         state.watch_coordinator_pk,
+        &state.watch_auth_replay,
         &headers,
         "DELETE",
         &ticket_id,

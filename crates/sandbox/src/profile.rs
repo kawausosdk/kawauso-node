@@ -11,8 +11,8 @@ pub const HTTPS_PORT: u16 = 443;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SandboxProfile {
     /// API profile: binds `bind_port`, connects to Tor SOCKS5 (`TOR_SOCKS5_PROXIES`/`TOR_SOCKS5_PROXY` or `9050`),
-    /// and optionally clearnet HTTPS (`443`).
-    Api { bind_port: u16, allow_https: bool },
+    /// an optional local RPC port (`extra_connect_port`), and optionally clearnet HTTPS (`443`).
+    Api { bind_port: u16, allow_https: bool, extra_connect_port: Option<u16> },
     /// API profile with an explicit Tor SOCKS5 proxy port.
     ApiWithTor { bind_port: u16, allow_https: bool, tor_socks_port: u16 },
     /// Tor-only community relay node: binds `bind_port` and connects ONLY to `tor_socks_port`.
@@ -23,7 +23,7 @@ pub enum SandboxProfile {
 
 impl Default for SandboxProfile {
     fn default() -> Self {
-        Self::Api { bind_port: DEFAULT_API_BIND_PORT, allow_https: true }
+        Self::Api { bind_port: DEFAULT_API_BIND_PORT, allow_https: true, extra_connect_port: None }
     }
 }
 
@@ -74,12 +74,12 @@ impl SandboxProfile {
         tor_ports: &[u16],
     ) -> Result<(Vec<u16>, Vec<u16>), SandboxError> {
         match self {
-            Self::Api { bind_port, allow_https } => {
+            Self::Api { bind_port, allow_https, extra_connect_port } => {
                 let effective = if tor_ports.is_empty() { &[DEFAULT_TOR_SOCKS_PORT][..] } else { tor_ports };
-                api_ports(bind_port, allow_https, effective)
+                api_ports(bind_port, allow_https, effective, extra_connect_port)
             }
             Self::ApiWithTor { bind_port, allow_https, tor_socks_port } => {
-                api_ports(bind_port, allow_https, &[tor_socks_port])
+                api_ports(bind_port, allow_https, &[tor_socks_port], None)
             }
             Self::RelayNode { bind_port, tor_socks_port } => {
                 if tor_socks_port == 0 || tor_socks_port == HTTPS_PORT {
@@ -126,17 +126,17 @@ pub fn parse_proxy_ports(raw: &str) -> Vec<u16> {
     ports
 }
 
-fn api_ports(b: u16, https: bool, tor_ports: &[u16]) -> Result<(Vec<u16>, Vec<u16>), SandboxError> {
+fn api_ports(
+    b: u16, https: bool, tor_ports: &[u16], extra_port: Option<u16>,
+) -> Result<(Vec<u16>, Vec<u16>), SandboxError> {
     let mut connect = if https { vec![HTTPS_PORT] } else { Vec::new() };
-    for &tor in tor_ports {
-        if tor == 0 || (!https && tor == HTTPS_PORT) {
+    for &p in tor_ports.iter().chain(extra_port.iter()) {
+        if p == 0 || (!https && p == HTTPS_PORT) {
             return Err(SandboxError::Landlock(
-                "api requires non-zero tor_socks_port and forbids 443 in Tor-only mode".into(),
+                "api requires non-zero connect ports and forbids 443 in Tor-only mode".into(),
             ));
         }
-        if !connect.contains(&tor) {
-            connect.push(tor);
-        }
+        if !connect.contains(&p) { connect.push(p); }
     }
     Ok((non_zero_port(b), connect))
 }

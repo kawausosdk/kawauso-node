@@ -2,11 +2,15 @@ pub mod error;
 pub mod landlock_guard;
 pub mod profile;
 pub mod seccomp_guard;
+mod seccomp_policy;
 mod seccomp_rules;
 
 pub use error::SandboxError;
 pub use profile::SandboxProfile;
-pub use seccomp_rules::{ALLOWED_SOCKET_DOMAINS, allowed_socket_domain_type_pairs};
+pub use seccomp_policy::{
+    ALLOWED_SOCKET_DOMAINS, FORBIDDEN_CLONE_NS_FLAGS, allowed_socket_domain_type_pairs,
+    allowed_socket_triples,
+};
 
 /// Enforce kernel-level sandboxing (Landlock `ABI::V4`/`V5` + seccomp-bpf) with the default profile.
 ///

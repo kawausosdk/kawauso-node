@@ -78,3 +78,17 @@ pub fn format_piconero_xmr(piconero: u64) -> String {
     let frac = piconero % 1_000_000_000_000;
     format!("{whole}.{frac:012}")
 }
+
+/// Build an RFC 7616 `Authorization: Digest ...` header in response to `WWW-Authenticate`.
+///
+/// # Errors
+/// Returns [`XmrWatcherError::DigestAuth`] on malformed or unsupported Digest challenges.
+pub fn build_digest_header(
+    www_authenticate: &str,
+    username: &str,
+    password: &str,
+    method: &str,
+    uri: &str,
+) -> Result<String, XmrWatcherError> {
+    digest_auth::build_digest_header(www_authenticate, username, password, method, uri)
+}

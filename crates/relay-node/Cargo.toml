@@ -11,6 +11,7 @@ workspace = true
 axum = { workspace = true }
 base64 = { workspace = true }
 blake3 = { workspace = true }
+curve25519-dalek = { workspace = true }
 dashmap = { workspace = true }
 ed25519-dalek = { workspace = true }
 hex = { workspace = true }
@@ -23,7 +24,9 @@ sandbox = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
+sha3 = { workspace = true }
 thiserror = { workspace = true }
+tls = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
@@ -32,8 +35,8 @@ xmr-watcher = { path = "../xmr-watcher" }
 zeroize = { workspace = true }
 
 [dev-dependencies]
-curve25519-dalek = { workspace = true }
 http-body-util = "0.1"
+stealth = { workspace = true }
 tower = "0.5"
 trng = { workspace = true }
 xmr-watcher = { path = "../xmr-watcher", features = ["test-loopback"] }

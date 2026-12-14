@@ -1,13 +1,13 @@
 //! Tests for zero-gas-float paymaster validation (incl. UTF-8 safety) and `/v1/p2p/gossip`.
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use p2p_discovery::{
-    GossipEnvelope, KAWAUSO_NETWORK_REALM, NodeIntegrityAttestation, PeerRoleFlags,
-    SignedPeerDescriptor, onion_v3_from_ed25519, sign_descriptor,
+    ApprovedBinaryAllowlist, GossipEnvelope, KAWAUSO_NETWORK_REALM, NodeIntegrityAttestation,
+    PeerRoleFlags, SignedPeerDescriptor, onion_v3_from_ed25519, sign_descriptor,
 };
 use pqc_auth::HybridKeypair;
 use relay_node::{
@@ -66,14 +66,19 @@ fn zero_gas_float_paymaster_validation_enforces_erc4337_eip7702_and_utf8_safety(
 async fn gossip_endpoint_ingests_and_returns_uniform_descriptors()
 -> Result<(), Box<dyn std::error::Error>> {
     let worker = TorWorker::new(Some("socks5h://127.0.0.1:9050"), Duration::from_secs(5))?;
-    let app = relay_router_with_state(RelayNodeState::new(worker)?);
+    let mut state = RelayNodeState::new(worker)?;
+    state.peer_directory = state
+        .peer_directory
+        .with_approved_hashes(ApprovedBinaryAllowlist::new([[0xaa; 32]]));
+    let app = relay_router_with_state(state);
+    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
 
     let kp = HybridKeypair::from_seeds(&[0x55; 32], &[0x66; 32]);
     let mut desc = SignedPeerDescriptor {
         network_realm: KAWAUSO_NETWORK_REALM.into(),
         onion_address: onion_v3_from_ed25519(&kp.public_key().ed25519),
         roles: PeerRoleFlags::all_uniform(),
-        epoch_unix: 100,
+        epoch_unix: now,
         xmr_subaddress: Some(format!("8{}", "A".repeat(94))),
         minor_index: Some(1),
         erc5564_stealth_meta_key: None,
@@ -95,7 +100,7 @@ async fn gossip_endpoint_ingests_and_returns_uniform_descriptors()
         network_realm: KAWAUSO_NETWORK_REALM.into(),
         onion_address: onion_v3_from_ed25519(&kp_unverified.public_key().ed25519),
         roles: PeerRoleFlags::all_uniform(),
-        epoch_unix: 100,
+        epoch_unix: now,
         xmr_subaddress: Some(format!("8{}", "B".repeat(94))),
         minor_index: Some(2),
         erc5564_stealth_meta_key: None,

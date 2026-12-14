@@ -103,4 +103,44 @@ impl RelayWatchStore {
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
+
+    /// Return a bounded copy of all non-expired active watches without holding shard guards across `.await`.
+    pub fn snapshot_active(&self) -> Vec<ActiveWatch> {
+        let now = Instant::now();
+        let mut out = Vec::with_capacity(self.entries.len().min(self.max_entries));
+        for entry in self.entries.iter() {
+            if now < entry.value().expires_at {
+                out.push(entry.value().snapshot_clone());
+                if out.len() >= self.max_entries {
+                    break;
+                }
+            }
+        }
+        out
+    }
+}
+
+impl ActiveWatch {
+    /// Watched destination address held strictly in RAM.
+    pub fn address(&self) -> &str {
+        self.address.as_str()
+    }
+
+    /// Optional private view key held strictly in RAM.
+    pub fn view_key(&self) -> Option<&str> {
+        self.view_key.as_deref().map(String::as_str)
+    }
+
+    pub(crate) fn snapshot_clone(&self) -> Self {
+        Self {
+            ticket_id: self.ticket_id.clone(),
+            network_realm: self.network_realm.clone(),
+            rail: self.rail.clone(),
+            address: self.address.clone(),
+            view_key: self.view_key.clone(),
+            required_confirmations: self.required_confirmations,
+            expires_at_unix: self.expires_at_unix,
+            expires_at: self.expires_at,
+        }
+    }
 }

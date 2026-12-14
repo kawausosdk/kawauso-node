@@ -74,13 +74,12 @@ impl RelayNodeState {
         match credit {
             WorkCredit::BlindVoucher { voucher } => {
                 check_voucher_transcript(&voucher.secret_x, transcript_hex.as_deref())?;
-                verify_and_redeem_voucher(
-                    voucher,
-                    &self.voucher_keysets,
-                    now_unix,
-                    &self.spent_vouchers,
-                )
-                .map_err(|_| RelayNodeError::VoucherOrTicketRejected)?;
+                let keysets = self
+                    .voucher_keysets
+                    .read()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                verify_and_redeem_voucher(voucher, &keysets, now_unix, &self.spent_vouchers)
+                    .map_err(|_| RelayNodeError::VoucherOrTicketRejected)?;
                 Ok(RedeemedCreditSummary {
                     kind: "nut12_blind_voucher".into(),
                     is_winner: true,

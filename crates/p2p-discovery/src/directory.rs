@@ -51,6 +51,11 @@ impl PeerDirectory {
         self
     }
 
+    /// Return `true` if `onion_address` currently has an unexpired peer descriptor in RAM.
+    pub fn contains_peer(&self, onion_address: &str) -> bool {
+        self.peers.contains_valid_ref(onion_address)
+    }
+
     /// Verify and insert a signed peer descriptor using the current Unix clock.
     ///
     /// # Errors
@@ -78,6 +83,7 @@ impl PeerDirectory {
             verify_sandbox_and_tee(desc, att)?;
         }
         if desc.epoch_unix == 0
+            || desc.epoch_unix < now_unix.saturating_sub(PEER_TTL.as_secs())
             || desc.epoch_unix > now_unix.saturating_add(MAX_FUTURE_EPOCH_SKEW_SECS)
         {
             return Err(DiscoveryError::StaleEpoch);

@@ -33,7 +33,10 @@ pub(crate) fn verify_credited_task(
     }
 }
 
-/// Request envelope for `POST /v1/asp/chunk` requiring work credit or an allowlisted `tree_root`.
+/// Maximum previously-unknown peers accepted per gossip HTTP request (Sybil flood cap).
+pub const MAX_NEW_PEERS_PER_GOSSIP: usize = 16;
+
+/// Request envelope for `POST /v1/asp/chunk` requiring an attached `WorkCredit`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum AspChunkSubmission {
@@ -52,8 +55,15 @@ pub(crate) async fn handle_gossip(
         return RelayNodeError::RateLimited.to_http_response();
     }
     if verify_gossip_topic(&incoming.topic, KAWAUSO_NETWORK_REALM).is_ok() {
+        let mut new_peers = 0_usize;
         for desc in incoming.descriptors.into_iter().take(64) {
-            let _ = state.peer_directory.ingest(&desc);
+            let is_known = state.peer_directory.contains_peer(&desc.onion_address);
+            if !is_known && new_peers >= MAX_NEW_PEERS_PER_GOSSIP {
+                continue;
+            }
+            if state.peer_directory.ingest(&desc).is_ok() && !is_known {
+                new_peers += 1;
+            }
         }
     }
     state.telemetry.record_gossip();
@@ -87,12 +97,6 @@ pub(crate) async fn handle_put_chunk(
             if let Err(err) = state.verify_credit_for_transcript(&credit, "asp_chunk", &payload) {
                 return err.to_http_response();
             }
-            chunk
-        }
-        AspChunkSubmission::Bare(chunk)
-            if state.allow_unauthenticated_bare_tasks
-                || state.is_chunk_root_allowlisted(&chunk.tree_root) =>
-        {
             chunk
         }
         AspChunkSubmission::Bare(_) => {

@@ -14,6 +14,14 @@ pub const STREAM_WHALE_FEE_BPS: u16 = 50;
 pub const DEEP_POOL_DEFAULT_FEE_BPS: u16 = 200;
 /// Whale (`> $50,000`) Deep Pool (*Fuchi*) protocol fee in basis points (`1.50%`).
 pub const DEEP_POOL_WHALE_FEE_BPS: u16 = 150;
+/// Maximum self-serve integrator fee markup in basis points (`2.00%`).
+pub const MAX_INTEGRATOR_FEE_BPS: u16 = 200;
+/// Absolute ceiling for combined protocol + integrator fee in basis points (`4.00%`).
+pub const HARD_MAX_TOTAL_FEE_BPS: u16 = 400;
+/// Hard floor for wholesale Partner Key Stream (*Nagare*) fee in basis points (`0.25%`).
+pub const MIN_PARTNER_STREAM_FEE_BPS: u16 = 25;
+/// Hard floor for wholesale Partner Key Deep Pool (*Fuchi*) fee in basis points (`1.00%`).
+pub const MIN_PARTNER_DEEP_POOL_FEE_BPS: u16 = 100;
 
 impl ProcessingMode {
     pub const fn default_fee_bps(self) -> u16 {
@@ -46,27 +54,17 @@ impl ProcessingMode {
         }
     }
 
+const USD_STABLES: &[&str] = &[
+    "DAI", "USDS", "FRAX", "LUSD", "GHO", "TUSD", "USDC", "USDT", "PYUSD", "FDUSD", "USD",
+    "USDC.E", "USDT.E",
+];
+
     /// Resolve transparent volume-based protocol fee bps from `(source_asset, amount_in)`.
     ///
     /// Expects `amount_in` in human decimal units (e.g. `"50000.01"`).
     pub fn fee_bps_for_amount(self, source_asset: &str, amount_in: &str) -> u16 {
-        let asset = source_asset.trim().to_ascii_uppercase();
-        let is_usd = matches!(
-            asset.as_str(),
-            "DAI"
-                | "USDS"
-                | "FRAX"
-                | "LUSD"
-                | "GHO"
-                | "TUSD"
-                | "USDC"
-                | "USDT"
-                | "PYUSD"
-                | "FDUSD"
-                | "USD"
-                | "USDC.E"
-                | "USDT.E"
-        );
+        let asset = source_asset.trim();
+        let is_usd = Self::USD_STABLES.iter().any(|s| s.eq_ignore_ascii_case(asset));
         if !is_usd {
             return self.default_fee_bps();
         }

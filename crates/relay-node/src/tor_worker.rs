@@ -85,9 +85,12 @@ impl TorWorker {
         let proxy = TorProxyUrl::require(tor_socks5_proxy)?;
         let req_proxy =
             Proxy::all(proxy.as_str()).map_err(|e| RelayNodeError::ClientBuild(e.to_string()))?;
+        let tls_cfg = tls::build_outbound_client_config()
+            .map_err(|e| RelayNodeError::ClientBuild(e.to_string()))?;
         let client = Client::builder()
             .no_proxy()
             .proxy(req_proxy)
+            .tls_backend_preconfigured(tls_cfg)
             .redirect(Policy::none())
             .connect_timeout(Duration::from_secs(5))
             .tcp_nodelay(true)
@@ -96,11 +99,7 @@ impl TorWorker {
             .timeout(timeout)
             .build()
             .map_err(|e| RelayNodeError::ClientBuild(e.to_string()))?;
-        Ok(Self {
-            client,
-            proxy,
-            allow_loopback_http: false,
-        })
+        Ok(Self { client, proxy, allow_loopback_http: false })
     }
 
     /// Construct a `TorWorker` from `TOR_SOCKS5_PROXY` (fallback: first validated entry in

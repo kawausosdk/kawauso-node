@@ -1,5 +1,7 @@
 //! Integration tests for Tor `GossipSub` peer discovery, `.onion` v3 binding, and anti-hijacking.
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use axum::routing::post;
 use axum::{Json, Router};
 use p2p_discovery::{
@@ -39,39 +41,44 @@ fn make_peer(
 #[tokio::test]
 async fn descriptor_validation_anti_rollback_and_tor_gossip_work()
 -> Result<(), Box<dyn std::error::Error>> {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
     let kp1 = HybridKeypair::from_seeds(&[0x11; 32], &[0x22; 32]);
     let kp2 = HybridKeypair::from_seeds(&[0x33; 32], &[0x44; 32]);
-    let seed = make_peer(&kp1, None, 100, 'A')?;
-    let remote_peer = make_peer(&kp2, None, 200, 'B')?;
+    let seed = make_peer(&kp1, None, now - 20, 'A')?;
+    let remote_peer = make_peer(&kp2, None, now - 10, 'B')?;
     verify_descriptor(&seed)?;
 
     let dir = PeerDirectory::new(vec![seed.clone()]);
     assert!(matches!(
-        dir.ingest(&make_peer(&kp1, None, 100, 'C')?),
+        dir.ingest(&make_peer(&kp1, None, now - 20, 'C')?),
         Err(DiscoveryError::StaleEpoch)
     ));
     assert!(matches!(
-        dir.ingest(&make_peer(&kp1, None, 101, 'A')?),
+        dir.ingest(&make_peer(&kp1, None, now - 19, 'A')?),
         Err(DiscoveryError::SubaddressReused(_))
     ));
-    // Reject future epoch skew (`u64::MAX` lockout attack).
+    // Reject future epoch skew (`u64::MAX` lockout) and expired lower-bound epochs.
     assert!(matches!(
-        dir.ingest_at(&make_peer(&kp1, None, 1_500, 'D')?, 1_000),
+        dir.ingest_at(&make_peer(&kp1, None, now + 500, 'D')?, now),
+        Err(DiscoveryError::StaleEpoch)
+    ));
+    assert!(matches!(
+        dir.ingest_at(&make_peer(&kp1, None, now - 7_200, 'H')?, now),
         Err(DiscoveryError::StaleEpoch)
     ));
     // Reject .onion peer hijacking (kp2 signing kp1's .onion) and malformed hosts.
-    let hijack = make_peer(&kp2, Some(&seed.onion_address), 250, 'E')?;
+    let hijack = make_peer(&kp2, Some(&seed.onion_address), now - 5, 'E')?;
     assert!(matches!(
         dir.ingest(&hijack),
         Err(DiscoveryError::InvalidDescriptor(_))
     ));
-    let slash_host = make_peer(&kp2, Some("evil.com/x.onion"), 250, 'F')?;
+    let slash_host = make_peer(&kp2, Some("evil.com/x.onion"), now - 5, 'F')?;
     assert!(matches!(
         verify_descriptor(&slash_host),
         Err(DiscoveryError::InvalidDescriptor(_))
     ));
     // Reject cross-realm descriptor replay.
-    let mut wrong_realm = make_peer(&kp2, None, 250, 'G')?;
+    let mut wrong_realm = make_peer(&kp2, None, now - 5, 'G')?;
     wrong_realm.network_realm = "other-realm-v1".into();
     sign_descriptor(&kp2, &mut wrong_realm)?;
     assert!(matches!(

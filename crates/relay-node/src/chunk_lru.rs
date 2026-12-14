@@ -10,9 +10,12 @@ struct ChunkEntry {
     last_access_seq: u64,
 }
 
+/// Content-addressed LRU key: `(norm_root, chunk_index, norm_expected_hash)`.
+pub(crate) type ChunkKey = (String, u32, String);
+
 #[derive(Debug)]
 pub(crate) struct LruChunkMap {
-    entries: HashMap<(String, u32), ChunkEntry>,
+    entries: HashMap<ChunkKey, ChunkEntry>,
     seq: u64,
     max_chunks: usize,
 }
@@ -26,7 +29,7 @@ impl LruChunkMap {
         }
     }
 
-    pub(crate) fn put(&mut self, key: (String, u32), data: Vec<u8>, ttl: Duration) {
+    pub(crate) fn put(&mut self, key: ChunkKey, data: Vec<u8>, ttl: Duration) {
         let now = Instant::now();
         self.entries.retain(|_, e| now < e.expires_at);
         if !self.entries.contains_key(&key) && self.entries.len() >= self.max_chunks {
@@ -51,7 +54,7 @@ impl LruChunkMap {
         );
     }
 
-    pub(crate) fn get(&mut self, key: &(String, u32)) -> Option<Vec<u8>> {
+    pub(crate) fn get(&mut self, key: &ChunkKey) -> Option<Vec<u8>> {
         let now = Instant::now();
         if self.entries.get(key).is_some_and(|e| now >= e.expires_at) {
             self.entries.remove(key);

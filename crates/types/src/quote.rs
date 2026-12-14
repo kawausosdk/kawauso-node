@@ -5,7 +5,9 @@ use typeshare::typeshare;
 use utoipa::ToSchema;
 
 pub use crate::swap_status::{SwapStatus, SwapStatusResponse};
-use crate::{CheckoutProof, PairClass, PrivacyPoolProvider, ProcessingMode, SettlementRail};
+use crate::{
+    CheckoutProof, PairClass, PrivacyPoolProvider, ProcessingMode, RateType, SettlementRail,
+};
 
 /// Input parameters for `POST /v1/quotes`.
 #[typeshare]
@@ -24,6 +26,12 @@ pub struct QuoteRequest {
     pub privacy_pool: PrivacyPoolProvider,
     #[serde(default)]
     pub allow_custodial_exchanges: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub integrator_fee_bps: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub integrator_fee_recipient: Option<String>,
+    #[serde(default)]
+    pub rate_type: RateType,
 }
 
 /// Single candidate route returned by an upstream swap or bridge provider.
@@ -53,6 +61,12 @@ pub struct QuoteCandidate {
     pub custody_class: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refund_guarantee: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protocol_fee_bps: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub integrator_fee_bps: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partner_revshare_bps: Option<u16>,
 }
 
 /// Settlement-window and freeze-protection disclosure attached to Deep Pool quotes.

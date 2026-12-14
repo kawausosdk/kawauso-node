@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use crate::directory::PeerDirectory;
-use crate::integrity::{verify_attestation, verify_sandbox_and_tee};
+use crate::integrity::verify_attestation;
 use crate::{PeerRoleFlags, SignedPeerDescriptor};
 
 impl PeerDirectory {
@@ -47,19 +47,15 @@ impl PeerDirectory {
     }
 
     /// Return up to `limit` disjoint uniform peers verified against the configured binary allowlist
-    /// and kernel sandbox/RAM-only/TEE integrity requirements.
+    /// and kernel sandbox/RAM-only/TEE integrity requirements (fails closed if no allowlist is set).
     pub fn query_verified_disjoint_operators(&self, limit: usize) -> Vec<SignedPeerDescriptor> {
+        let Some(allowlist) = &self.approved_hashes else {
+            return Vec::new();
+        };
         let mut seen = HashSet::new();
         let mut out = Vec::with_capacity(limit);
         for peer in self.query_uniform_peers() {
-            let passes = match &self.approved_hashes {
-                Some(allowlist) => verify_attestation(&peer, allowlist).is_ok(),
-                None => peer
-                    .integrity
-                    .as_ref()
-                    .is_some_and(|att| verify_sandbox_and_tee(&peer, att).is_ok()),
-            };
-            if passes && seen.insert(peer.operator_id()) {
+            if verify_attestation(&peer, allowlist).is_ok() && seen.insert(peer.operator_id()) {
                 out.push(peer);
                 if out.len() >= limit {
                     break;

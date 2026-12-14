@@ -43,6 +43,7 @@ fn api_profiles_support_dynamic_tor_port_and_dns_policy() -> Result<(), SandboxE
     let clearnet_api = SandboxProfile::Api {
         bind_port: 8080,
         allow_https: true,
+        extra_connect_port: None,
     };
     assert!(!clearnet_api.is_tor_only());
     assert!(clearnet_api.allows_dns_files());
@@ -102,13 +103,21 @@ fn multi_tor_proxy_ports_parse_and_wire_into_landlock_api_profile() -> Result<()
     let tor_only = SandboxProfile::Api {
         bind_port: 8080,
         allow_https: false,
+        extra_connect_port: Some(18083),
     };
     let (bind, connect) = tor_only.tcp_ports_with_tor_ports(&ports)?;
     assert_eq!(bind, vec![8080]);
-    assert_eq!(connect, vec![9050, 9051, 9052]);
+    assert_eq!(connect, vec![9050, 9051, 9052, 18083]);
 
     let bad = tor_only.tcp_ports_with_tor_ports(&[9050, 443]);
     assert!(matches!(bad, Err(SandboxError::Landlock(_))));
+    let bad_extra = SandboxProfile::Api {
+        bind_port: 8080,
+        allow_https: false,
+        extra_connect_port: Some(443),
+    }
+    .tcp_ports_with_tor_ports(&[9050]);
+    assert!(matches!(bad_extra, Err(SandboxError::Landlock(_))));
     Ok(())
 }
 

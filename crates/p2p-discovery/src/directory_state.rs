@@ -14,6 +14,36 @@ const MAX_TRACKED_PEERS: usize = 4_096;
 const MAX_TRACKED_SUBADDRS: usize = 8_192;
 
 impl PeerDirectory {
+    fn is_fallback_seed(&self, onion_address: &str) -> bool {
+        self.fallback_seeds
+            .iter()
+            .any(|s| s.onion_address == onion_address)
+    }
+
+    fn evict_oldest_non_seed_peer(&self) -> bool {
+        let victim = self
+            .last_epochs
+            .iter()
+            .filter(|e| !self.is_fallback_seed(e.key()))
+            .min_by_key(|e| (e.value().1, e.value().0))
+            .map(|e| e.key().clone());
+        let Some(key) = victim else { return false };
+        self.last_epochs.remove(&key);
+        let _ = self.peers.take_if_valid(&key);
+        true
+    }
+
+    fn evict_oldest_subaddr(&self) -> bool {
+        let victim = self
+            .used_xmr_subaddrs
+            .iter()
+            .min_by_key(|e| *e.value())
+            .map(|e| e.key().clone());
+        let Some(addr) = victim else { return false };
+        self.used_xmr_subaddrs.remove(&addr);
+        true
+    }
+
     pub(crate) fn ensure_capacity(
         &self,
         key: &str,
@@ -22,7 +52,7 @@ impl PeerDirectory {
     ) -> Result<(), DiscoveryError> {
         if self.last_epochs.len() >= MAX_TRACKED_PEERS && !self.last_epochs.contains_key(key) {
             self.purge_expired();
-            if self.last_epochs.len() >= MAX_TRACKED_PEERS {
+            if self.last_epochs.len() >= MAX_TRACKED_PEERS && !self.evict_oldest_non_seed_peer() {
                 return Err(DiscoveryError::InvalidDescriptor(
                     "peer directory capacity reached",
                 ));
@@ -38,7 +68,9 @@ impl PeerDirectory {
                 && !self.used_xmr_subaddrs.contains_key(addr)
             {
                 self.used_xmr_subaddrs.retain(|_, exp| now < *exp);
-                if self.used_xmr_subaddrs.len() >= MAX_TRACKED_SUBADDRS {
+                if self.used_xmr_subaddrs.len() >= MAX_TRACKED_SUBADDRS
+                    && !self.evict_oldest_subaddr()
+                {
                     return Err(DiscoveryError::InvalidDescriptor(
                         "subaddress cache capacity reached",
                     ));
