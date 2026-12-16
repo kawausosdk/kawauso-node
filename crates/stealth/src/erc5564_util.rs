@@ -34,11 +34,12 @@ pub fn eip55_checksum_address(addr: &[u8; 20]) -> String {
 pub(crate) fn parse_stealth_meta_address(
     meta: &str,
 ) -> Result<(ProjectivePoint, ProjectivePoint), StealthError> {
-    let body = meta
-        .trim()
-        .strip_prefix(META_PREFIX)
+    let trimmed = meta.trim();
+    let (prefix, body) = trimmed
+        .get(..META_PREFIX.len())
+        .zip(trimmed.get(META_PREFIX.len()..))
         .ok_or(StealthError::InvalidMetaAddress)?;
-    if body.len() != META_HEX_LEN {
+    if !prefix.eq_ignore_ascii_case(META_PREFIX) || body.len() != META_HEX_LEN {
         return Err(StealthError::InvalidMetaAddress);
     }
     let mut raw = [0_u8; 66];
@@ -95,11 +96,32 @@ pub(crate) fn eth_address_from_point(pt: &ProjectivePoint) -> Result<String, Ste
 
 pub(crate) fn decode_hex_fixed<const N: usize>(input: &str) -> Result<[u8; N], StealthError> {
     let trimmed = input.trim();
-    let hex_str = trimmed.strip_prefix("0x").unwrap_or(trimmed);
+    let hex_str = trimmed
+        .strip_prefix("0x")
+        .or_else(|| trimmed.strip_prefix("0X"))
+        .unwrap_or(trimmed);
     if hex_str.len() != N * 2 {
         return Err(StealthError::InvalidHex);
     }
     let mut out = [0_u8; N];
     hex::decode_to_slice(hex_str, &mut out).map_err(|_| StealthError::InvalidHex)?;
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use k256::elliptic_curve::sec1::ToEncodedPoint;
+
+    #[test]
+    fn meta_address_accepts_case_insensitive_prefix() {
+        let pt = (ProjectivePoint::GENERATOR * k256::Scalar::ONE)
+            .to_affine()
+            .to_encoded_point(true);
+        let h = hex::encode(pt.as_bytes());
+        for pfx in ["st:eth:0x", "ST:ETH:0X", "st:eth:0X", "St:EtH:0x"] {
+            assert!(parse_stealth_meta_address(&format!("{pfx}{h}{h}")).is_ok());
+        }
+        assert_eq!(parse_stealth_meta_address("st:btc:0x"), Err(StealthError::InvalidMetaAddress));
+    }
 }

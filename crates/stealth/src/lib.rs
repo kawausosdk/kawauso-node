@@ -1,9 +1,10 @@
-//! Per-checkout ephemeral stealth and subaddress derivation (`XMR`, `ERC-5564`, `ZEC`).
+//! Per-checkout ephemeral stealth and subaddress derivation (`XMR`, `ERC-5564`, `ZEC`, `BTC BIP-352`).
 //!
 //! Strictly zero-custody: spend private keys are never accepted or stored, secret view keys
 //! and ephemeral scalars are wrapped in `Zeroizing`, and error variants never leak key material.
 
 mod bech32;
+pub mod btc_silent;
 pub mod erc5564;
 mod erc5564_util;
 mod xmr_base58;
@@ -12,6 +13,10 @@ pub mod zec_ua;
 
 use thiserror::Error;
 
+pub use btc_silent::{
+    Bip352StealthResult, derive_silent_payment_output, derive_silent_payment_with_ephemeral,
+    parse_silent_payment_address, recover_silent_payment_privkey,
+};
 pub use erc5564::{
     Erc5564StealthResult, derive_erc5564_stealth, derive_erc5564_with_ephemeral,
     eip55_checksum_address, eth_address_from_privkey, recover_stealth_privkey,
@@ -68,4 +73,7 @@ pub enum StealthError {
     /// OS/hardware CSPRNG failed to produce a valid ephemeral scalar.
     #[error("CSPRNG entropy generation failed")]
     EntropyFailure,
+    /// Bitcoin BIP-352 Silent Payment address failed Bech32m, HRP, version, or secp256k1 validation.
+    #[error("invalid BIP-352 Silent Payment address")]
+    InvalidSilentPaymentAddress,
 }
