@@ -1308,7 +1308,7 @@ name = "node-rewards"
 version = "0.1.0"
 dependencies = [
  "blake3",
- "curve25519-dalek 4.1.3",
+ "curve25519-dalek 5.1.0",
  "dashmap",
  "ed25519-dalek",
  "hex",
@@ -1651,7 +1651,7 @@ dependencies = [
  "axum",
  "base64",
  "blake3",
- "curve25519-dalek 4.1.3",
+ "curve25519-dalek 5.1.0",
  "dashmap",
  "ed25519-dalek",
  "hex",
@@ -2157,7 +2157,7 @@ name = "stealth"
 version = "0.1.0"
 dependencies = [
  "blake3",
- "curve25519-dalek 4.1.3",
+ "curve25519-dalek 5.1.0",
  "hex",
  "k256",
  "serde",
