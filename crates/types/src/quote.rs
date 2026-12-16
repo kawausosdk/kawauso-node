@@ -139,4 +139,10 @@ pub struct BuildSwapResponse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tx_calldata: Option<String>,
     pub expires_at_unix: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolved_destination_address: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stealth_ephemeral_pubkey: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stealth_view_tag: Option<u8>,
 }
