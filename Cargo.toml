@@ -18,7 +18,7 @@ curve25519-dalek = "4"
 ed25519-dalek = { version = "2", features = ["rand_core", "zeroize"] }
 ml-dsa = { version = "0.1", features = ["rand_core", "zeroize"] }
 x-wing = { version = "0.1.1", features = ["getrandom", "zeroize"] }
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 blake3 = "1.8"
 getrandom = { version = "0.4", features = ["std"] }
 rand = "0.8"
