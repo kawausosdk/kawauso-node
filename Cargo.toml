@@ -14,7 +14,7 @@ tokio = { version = "1", features = ["full"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 webpki-root-certs = "1.0"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "socks"] }
-curve25519-dalek = "4"
+curve25519-dalek = "5"
 ed25519-dalek = { version = "2", features = ["rand_core", "zeroize"] }
 ml-dsa = { version = "0.1", features = ["rand_core", "zeroize"] }
 x-wing = { version = "0.1.1", features = ["getrandom", "zeroize"] }
