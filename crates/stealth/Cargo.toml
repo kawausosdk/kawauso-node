@@ -15,7 +15,7 @@ hex = { workspace = true }
 k256 = { version = "0.13", features = ["arithmetic"] }
 serde = { workspace = true }
 sha2 = { workspace = true }
-sha3 = "0.10"
+sha3 = "0.12"
 thiserror = { workspace = true }
 trng = { workspace = true }
 zeroize = { workspace = true }
