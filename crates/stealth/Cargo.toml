@@ -12,7 +12,7 @@ workspace = true
 blake3 = { workspace = true }
 curve25519-dalek = { workspace = true }
 hex = { workspace = true }
-k256 = { version = "0.13", features = ["arithmetic"] }
+k256 = { version = "0.14", features = ["arithmetic"] }
 serde = { workspace = true }
 sha2 = { workspace = true }
 sha3 = "0.10"
